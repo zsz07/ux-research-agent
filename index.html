@@ -1048,6 +1048,8 @@
   let intensityMode = true;
   let intensityBuf = "";
   let currentIntensity = null;
+  let currentUserType = "";
+  let currentSituation = "";
   let currentConvId = null;
   let currentConvTitle = "";
   let convListCache = [];
@@ -1349,6 +1351,8 @@
     intensityBuf = "";
     intensityMode = true;
     currentIntensity = null;
+    currentUserType = "";
+    currentSituation = "";
     const wrap = document.createElement("div");
     wrap.className = "msg ai";
     const bubble = document.createElement("div");
@@ -1364,9 +1368,11 @@
     if (!pendingAI) return;
     if (intensityMode && pendingAIContent === "") {
       intensityBuf += delta;
-      const m = intensityBuf.match(/^<<(\d{1,2})>>/);
+      const m = intensityBuf.match(/^<<(\d{1,2})\|([^>|]+)\|([^>]+)>>/);
       if (m) {
         currentIntensity = parseInt(m[1], 10);
+        currentUserType = m[2].trim();
+        currentSituation = m[3].trim();
         const rest = intensityBuf.slice(m[0].length);
         intensityBuf = "";
         intensityMode = false;
@@ -1375,7 +1381,7 @@
           pendingAI.innerHTML = marked.parse(pendingAIContent);
           scrollToBottom();
         }
-      } else if (intensityBuf.length > 14) {
+      } else if (intensityBuf.length > 60) {
         pendingAIContent += intensityBuf;
         intensityBuf = "";
         intensityMode = false;
@@ -1524,18 +1530,56 @@
     } finally {
       const aiContent = pendingAIContent;
       const aiIntensity = currentIntensity;
+      const aiUserType = currentUserType;
+      const aiSituation = currentSituation;
       finalizeAIBubble();
       if (aiContent) {
-        history.push({ role: "assistant", content: aiContent, intensity: aiIntensity, ts: Math.floor(Date.now() / 1000) });
+        history.push({ role: "assistant", content: aiContent, intensity: aiIntensity, userType: aiUserType, situation: aiSituation, ts: Math.floor(Date.now() / 1000) });
       }
       setSending(false);
       scheduleSave();
+      if (aiIntensity !== null) {
+        recordEvent(text, aiIntensity, aiUserType, aiSituation);
+      }
     }
   }
 
   function autoGrow() {
     inputEl.style.height = "auto";
     inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + "px";
+  }
+
+  const SWEAR_WORDS = ["操","日","草","靠","卧槽","妈的","他妈","牛逼","傻逼","废物","滚蛋","烦死","气死","shit","fuck","damn","wtf"];
+  const EMOTION_WORDS = ["难过","伤心","生气","愤怒","委屈","崩溃","焦虑","害怕","担心","烦","累","哭","郁闷","压抑","绝望","孤独","无助","失望","恶心","烦人","心累","憋屈","难受","痛苦"];
+
+  function countWordHits(text, words) {
+    let n = 0;
+    for (const w of words) {
+      let idx = 0;
+      while ((idx = text.indexOf(w, idx)) !== -1) { n++; idx += w.length; }
+    }
+    return n;
+  }
+
+  async function recordEvent(text, intensity, userType, situation) {
+    const swearCount = countWordHits(text, SWEAR_WORDS);
+    const emotionCount = countWordHits(text, EMOTION_WORDS);
+    const event = {
+      ts: Math.floor(Date.now() / 1000),
+      textLen: text.length,
+      swearDensity: text.length > 0 ? +(swearCount / text.length).toFixed(4) : 0,
+      emotionWordFreq: emotionCount,
+      intensity,
+      userType: userType || "",
+      situation: situation || "",
+    };
+    try {
+      await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(event),
+      });
+    } catch {}
   }
 
   sendBtn.addEventListener("click", send);
