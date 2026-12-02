@@ -82,11 +82,21 @@ export async function onRequestPost({ request, env }) {
       .slice(-20)
       .map((m) => ({ role: m.role, content: m.content }));
 
-    const fullMessages = [
-      { role: "system", content: SYSTEM_PROMPT },
-      ...cleanHistory,
-      { role: "user", content: input },
-    ];
+    const lastAssistant = [...(messages || [])].reverse().find(
+      (m) => m && m.role === "assistant" && typeof m.intensity === "number"
+    );
+    const reinforce =
+      lastAssistant && lastAssistant.intensity >= 7
+        ? {
+            role: "system",
+            content:
+              `用户上一轮情绪强度为 ${lastAssistant.intensity}（≥7，高强烈）。本轮必须只做共情与情绪接住，禁止给出任何行动建议、应对选项或问题聚焦方案。可以跟着骂、可以认同，但不要急着解决问题。引导用户先发泄。`,
+          }
+        : null;
+
+    const fullMessages = reinforce
+      ? [{ role: "system", content: SYSTEM_PROMPT }, reinforce, ...cleanHistory, { role: "user", content: input }]
+      : [{ role: "system", content: SYSTEM_PROMPT }, ...cleanHistory, { role: "user", content: input }];
 
     const upstream = await fetch(`${BASE_URL}/chat/completions`, {
       method: "POST",
