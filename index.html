@@ -838,6 +838,54 @@
     background: rgba(255,255,255,0.2);
   }
 
+  .quick-punch {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.5;
+  }
+  .quick-punch:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .anger-bar-wrap {
+    width: 280px;
+    margin-top: -2px;
+  }
+  .anger-label {
+    color: rgba(255, 220, 200, 0.75);
+    font-size: 12px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .anger-label .v {
+    color: #ff7a45;
+    font-weight: 600;
+  }
+  .anger-bar {
+    width: 100%;
+    height: 10px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .anger-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #639922 0%, #ffd34d 40%, #ff5a3c 80%, #c0211d 100%);
+    transition: width 0.25s ease;
+  }
+
 </style>
 </head>
 <body>
@@ -936,6 +984,11 @@
     <div class="combo">连击 <span class="num" id="punchCombo">0</span></div>
   </div>
 
+  <div class="anger-bar-wrap">
+    <div class="anger-label"><span>怒气</span><span class="v" id="angerVal">100</span></div>
+    <div class="anger-bar"><div class="anger-fill" id="angerFill"></div></div>
+  </div>
+
   <div class="punch-stage" id="punchStage">
     <div class="punch-layers" id="punchLayers">
       <img class="punch-layer" data-state="happy" src="/assets/punch-target.png" alt="开心" draggable="false" />
@@ -982,6 +1035,9 @@
   let sending = false;
   let pendingAI = null;
   let pendingAIContent = "";
+  let intensityMode = true;
+  let intensityBuf = "";
+  let currentIntensity = null;
   let currentConvId = null;
   let currentConvTitle = "";
   let convListCache = [];
@@ -1255,6 +1311,7 @@
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = html;
+    if (role === "ai") addQuickPunch(bubble);
     wrap.appendChild(bubble);
     messagesEl.appendChild(wrap);
     scrollToBottom();
@@ -1275,6 +1332,9 @@
 
   function startAIBubble() {
     pendingAIContent = "";
+    intensityBuf = "";
+    intensityMode = true;
+    currentIntensity = null;
     const wrap = document.createElement("div");
     wrap.className = "msg ai";
     const bubble = document.createElement("div");
@@ -1288,6 +1348,28 @@
 
   function appendDelta(delta) {
     if (!pendingAI) return;
+    if (intensityMode && pendingAIContent === "") {
+      intensityBuf += delta;
+      const m = intensityBuf.match(/^<<(\d{1,2})>>/);
+      if (m) {
+        currentIntensity = parseInt(m[1], 10);
+        const rest = intensityBuf.slice(m[0].length);
+        intensityBuf = "";
+        intensityMode = false;
+        if (rest) {
+          pendingAIContent += rest;
+          pendingAI.innerHTML = marked.parse(pendingAIContent);
+          scrollToBottom();
+        }
+      } else if (intensityBuf.length > 14) {
+        pendingAIContent += intensityBuf;
+        intensityBuf = "";
+        intensityMode = false;
+        pendingAI.innerHTML = marked.parse(pendingAIContent);
+        scrollToBottom();
+      }
+      return;
+    }
     pendingAIContent += delta;
     pendingAI.innerHTML = marked.parse(pendingAIContent);
     scrollToBottom();
@@ -1295,13 +1377,28 @@
 
   function finalizeAIBubble() {
     if (!pendingAI) return;
+    if (intensityBuf) {
+      pendingAIContent += intensityBuf;
+      intensityBuf = "";
+      intensityMode = false;
+    }
     if (!pendingAIContent) {
       pendingAI.innerHTML = '<span style="color:#999">（无内容）</span>';
     } else {
       pendingAI.innerHTML = marked.parse(pendingAIContent);
     }
+    addQuickPunch(pendingAI);
     pendingAI = null;
     pendingAIContent = "";
+  }
+
+  function addQuickPunch(bubble) {
+    const btn = document.createElement("button");
+    btn.className = "quick-punch";
+    btn.textContent = "打一下";
+    btn.title = "去发泄一下";
+    btn.addEventListener("click", openPunch);
+    bubble.appendChild(btn);
   }
 
   function setSending(v) {
@@ -1407,9 +1504,10 @@
       addSystemCard("error", "错误:", "连接失败: " + e.message);
     } finally {
       const aiContent = pendingAIContent;
+      const aiIntensity = currentIntensity;
       finalizeAIBubble();
       if (aiContent) {
-        history.push({ role: "assistant", content: aiContent, ts: Math.floor(Date.now() / 1000) });
+        history.push({ role: "assistant", content: aiContent, intensity: aiIntensity, ts: Math.floor(Date.now() / 1000) });
       }
       setSending(false);
       scheduleSave();
@@ -1450,6 +1548,8 @@
   const punchCancel = document.getElementById("punchCancel");
   const punchFinish = document.getElementById("punchFinish");
   const punchHint = document.getElementById("punchHint");
+  const angerVal = document.getElementById("angerVal");
+  const angerFill = document.getElementById("angerFill");
 
   const punchLayerEls = {
     happy: punchLayers.querySelector('[data-state="happy"]'),
@@ -1464,6 +1564,7 @@
   let punchAudioCtx = null;
   let screamTimer = null;
   let recoverTimer = null;
+  let punchAnger = 100;
 
   function setPunchState(state) {
     Object.values(punchLayerEls).forEach((el) => el.classList.remove("active"));
@@ -1573,6 +1674,14 @@
 
     playPunchSound();
 
+    const dmg = 1 + Math.floor(punchCombo / 3);
+    punchAnger = Math.max(0, punchAnger - dmg);
+    angerVal.textContent = punchAnger;
+    angerFill.style.width = punchAnger + "%";
+    if (punchAnger === 0) {
+      punchHint.textContent = "气消了，舒服多了～";
+    }
+
     if (comboTimer) clearTimeout(comboTimer);
     comboTimer = setTimeout(() => {
       punchCombo = 0;
@@ -1584,8 +1693,11 @@
     punchHits = 0;
     punchCombo = 0;
     punchMaxCombo = 0;
+    punchAnger = 100;
     punchHitsEl.textContent = "0";
     punchComboEl.textContent = "0";
+    angerVal.textContent = "100";
+    angerFill.style.width = "100%";
     punchLayers.classList.remove("angry", "hit");
     if (screamTimer) { clearTimeout(screamTimer); screamTimer = null; }
     if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
