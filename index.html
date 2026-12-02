@@ -647,6 +647,183 @@
     z-index: 1;
   }
 
+  .punch-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.12s, background 0.15s;
+    line-height: 1;
+  }
+  .punch-btn:hover {
+    background: var(--hover);
+    transform: translateY(-1px);
+  }
+  .punch-btn:active {
+    transform: translateY(1px) scale(0.95);
+  }
+
+  .punch-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(60, 20, 20, 0.78), rgba(20, 8, 8, 0.92));
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .punch-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .punch-title {
+    color: #ffd9b3;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    text-align: center;
+  }
+  .punch-sub {
+    color: rgba(255, 220, 200, 0.7);
+    font-size: 13px;
+    text-align: center;
+    margin-top: -8px;
+  }
+
+  .punch-stats {
+    display: flex;
+    gap: 24px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .punch-stats .num {
+    font-size: 28px;
+    color: #ff7a45;
+    font-weight: 800;
+    text-shadow: 0 0 12px rgba(255, 122, 69, 0.6);
+    transition: transform 0.1s;
+  }
+  .punch-stats .num.bump {
+    transform: scale(1.3);
+  }
+  .punch-stats .combo {
+    color: #ffd34d;
+  }
+  .punch-stats .combo .num {
+    color: #ffd34d;
+    text-shadow: 0 0 12px rgba(255, 211, 77, 0.6);
+  }
+
+  .punch-stage {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .punch-target {
+    width: 220px;
+    height: 220px;
+    object-fit: contain;
+    cursor: pointer;
+    transition: transform 0.08s ease-out, filter 0.15s;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));
+    -webkit-user-drag: none;
+    user-drag: none;
+  }
+  .punch-target.hit {
+    animation: punchShake 0.18s ease-out;
+  }
+  .punch-target.angry {
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5)) hue-rotate(-15deg) saturate(1.8) brightness(1.1);
+  }
+
+  @keyframes punchShake {
+    0%   { transform: translate(0,0) scale(1,1); }
+    20%  { transform: translate(-8px, 3px) scale(0.92, 1.08); }
+    40%  { transform: translate(7px, -4px) scale(1.08, 0.92); }
+    60%  { transform: translate(-5px, 2px) scale(0.96, 1.04); }
+    80%  { transform: translate(3px, -1px) scale(1.02, 0.98); }
+    100% { transform: translate(0,0) scale(1,1); }
+  }
+
+  .dmg-float {
+    position: absolute;
+    color: #ff5a3c;
+    font-size: 22px;
+    font-weight: 800;
+    text-shadow: 0 0 6px rgba(0,0,0,0.8), 0 2px 4px rgba(0,0,0,0.6);
+    pointer-events: none;
+    animation: dmgFloat 0.9s ease-out forwards;
+    z-index: 5;
+  }
+  .dmg-float.combo {
+    color: #ffd34d;
+    font-size: 26px;
+  }
+  @keyframes dmgFloat {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.6); }
+    20%  { opacity: 1; transform: translate(-50%, -10px) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -70px) scale(1); }
+  }
+
+  .punch-hint {
+    color: rgba(255, 220, 200, 0.55);
+    font-size: 12px;
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.6;
+  }
+
+  .punch-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .punch-actions button {
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .punch-finish {
+    background: #ff7a45;
+    color: #fff;
+  }
+  .punch-finish:hover {
+    background: #ff6325;
+  }
+  .punch-cancel {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.85);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .punch-cancel:hover {
+    background: rgba(255,255,255,0.2);
+  }
+
 </style>
 </head>
 <body>
@@ -717,6 +894,7 @@
           <div class="subtitle">登录用户 · 对话自动保存</div>
         </div>
       </div>
+      <button class="punch-btn" id="punchBtn" title="打一顿发泄">👊</button>
     </header>
 
     <div class="messages" id="messages">
@@ -732,6 +910,27 @@
       </div>
       <div class="hint">由 Cloudflare Pages · KV 存储 · DeepSeek 提供推理 · 不是医疗建议</div>
     </footer>
+  </div>
+</div>
+
+<div id="punchOverlay" class="punch-overlay">
+  <div class="punch-title">打 一 顿 发 泄</div>
+  <div class="punch-sub">点击小怪兽，把气撒出来</div>
+
+  <div class="punch-stats">
+    <div>伤害 <span class="num" id="punchHits">0</span></div>
+    <div class="combo">连击 <span class="num" id="punchCombo">0</span></div>
+  </div>
+
+  <div class="punch-stage" id="punchStage">
+    <img class="punch-target" id="punchTarget" src="/assets/punch-target.png" alt="发泄对象" draggable="false" />
+  </div>
+
+  <div class="punch-hint" id="punchHint">打得越快连击越高 · 关闭后会自动接回聊天</div>
+
+  <div class="punch-actions">
+    <button class="punch-cancel" id="punchCancel">取消</button>
+    <button class="punch-finish" id="punchFinish">发泄完了</button>
   </div>
 </div>
 
@@ -1221,6 +1420,174 @@
   if (window.innerWidth <= 768) {
     sidebar.classList.add("collapsed");
   }
+
+  // ===== 打一顿发泄 =====
+  const punchBtn = document.getElementById("punchBtn");
+  const punchOverlay = document.getElementById("punchOverlay");
+  const punchTarget = document.getElementById("punchTarget");
+  const punchStage = document.getElementById("punchStage");
+  const punchHitsEl = document.getElementById("punchHits");
+  const punchComboEl = document.getElementById("punchCombo");
+  const punchCancel = document.getElementById("punchCancel");
+  const punchFinish = document.getElementById("punchFinish");
+  const punchHint = document.getElementById("punchHint");
+
+  let punchHits = 0;
+  let punchCombo = 0;
+  let punchMaxCombo = 0;
+  let comboTimer = null;
+  let punchAudioCtx = null;
+
+  const PUNCH_TAUNTS = [
+    "哎哟！轻点！",
+    "别打了别打了！",
+    "我错了我错了！",
+    "呜呜呜…",
+    "你打我干嘛！",
+    "我这么可爱你也下得去手？",
+    "再打我就要哭了！",
+    "停下停下！",
+    "我再也不敢了！",
+    "55555…",
+  ];
+
+  function playPunchSound() {
+    try {
+      if (!punchAudioCtx) {
+        punchAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const ctx = punchAudioCtx;
+      if (ctx.state === "suspended") ctx.resume();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+      gain.gain.setValueAtTime(0.5, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+      const bufSize = Math.floor(ctx.sampleRate * 0.05);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 3);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.3, now);
+      noise.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+    } catch {}
+  }
+
+  function bumpStat(el) {
+    el.classList.add("bump");
+    setTimeout(() => el.classList.remove("bump"), 100);
+  }
+
+  function showDamage(x, y, isCombo) {
+    const dmg = document.createElement("div");
+    dmg.className = "dmg-float" + (isCombo ? " combo" : "");
+    dmg.textContent = isCombo ? `COMBO x${punchCombo}` : "+1";
+    dmg.style.left = x + "px";
+    dmg.style.top = y + "px";
+    punchStage.appendChild(dmg);
+    setTimeout(() => dmg.remove(), 900);
+  }
+
+  function onPunch(e) {
+    e.preventDefault();
+    punchHits++;
+    punchCombo++;
+    if (punchCombo > punchMaxCombo) punchMaxCombo = punchCombo;
+
+    punchHitsEl.textContent = punchHits;
+    punchComboEl.textContent = punchCombo;
+    bumpStat(punchHitsEl);
+    if (punchCombo > 1) bumpStat(punchComboEl);
+
+    punchTarget.classList.remove("hit");
+    void punchTarget.offsetWidth;
+    punchTarget.classList.add("hit");
+    if (punchHits > 5) punchTarget.classList.add("angry");
+
+    const rect = punchStage.getBoundingClientRect();
+    let cx, cy;
+    if (e.touches && e.touches[0]) {
+      cx = e.touches[0].clientX - rect.left;
+      cy = e.touches[0].clientY - rect.top;
+    } else {
+      cx = e.clientX - rect.left;
+      cy = e.clientY - rect.top;
+    }
+    showDamage(cx, cy, punchCombo > 1);
+
+    if (punchHits % 3 === 0) {
+      punchHint.textContent = PUNCH_TAUNTS[Math.floor(Math.random() * PUNCH_TAUNTS.length)];
+    }
+
+    playPunchSound();
+
+    if (comboTimer) clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => {
+      punchCombo = 0;
+      punchComboEl.textContent = "0";
+    }, 1200);
+  }
+
+  function openPunch() {
+    punchHits = 0;
+    punchCombo = 0;
+    punchMaxCombo = 0;
+    punchHitsEl.textContent = "0";
+    punchComboEl.textContent = "0";
+    punchTarget.classList.remove("angry", "hit");
+    punchHint.textContent = "打得越快连击越高 · 关闭后会自动接回聊天";
+    punchOverlay.classList.add("show");
+  }
+
+  function closePunch(finished) {
+    punchOverlay.classList.remove("show");
+    if (!finished || punchHits === 0) return;
+
+    fetch("/api/punch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ hits: punchHits, maxCombo: punchMaxCombo }),
+    }).catch(() => {});
+
+    const msgs = [
+      `我刚刚把这只小怪兽打了 ${punchHits} 下（最高 ${punchMaxCombo} 连击），现在心情好多了…`,
+      `刚发泄完，揍了小怪兽 ${punchHits} 下，连击 ${punchMaxCombo}。我们接着聊吧`,
+      `打完小怪兽了（${punchHits} 伤害），气消了一些，想跟你说说刚才的事`,
+    ];
+    const hint = msgs[Math.floor(Math.random() * msgs.length)];
+    if (inputEl.value.trim() === "") {
+      inputEl.value = hint;
+      autoGrow();
+      inputEl.focus();
+    }
+  }
+
+  punchTarget.addEventListener("mousedown", onPunch);
+  punchTarget.addEventListener("touchstart", onPunch, { passive: false });
+  punchBtn.addEventListener("click", openPunch);
+  punchCancel.addEventListener("click", () => closePunch(false));
+  punchFinish.addEventListener("click", () => closePunch(true));
+  punchOverlay.addEventListener("click", (e) => {
+    if (e.target === punchOverlay) closePunch(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && punchOverlay.classList.contains("show")) {
+      closePunch(false);
+    }
+  });
 
   (async () => {
     const ok = await checkSession();
