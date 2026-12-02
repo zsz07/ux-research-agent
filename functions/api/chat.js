@@ -97,9 +97,37 @@ export async function onRequestPost({ request, env }) {
           }
         : null;
 
-    const fullMessages = reinforce
-      ? [{ role: "system", content: SYSTEM_PROMPT }, reinforce, ...cleanHistory, { role: "user", content: input }]
-      : [{ role: "system", content: SYSTEM_PROMPT }, ...cleanHistory, { role: "user", content: input }];
+    let schemeRef = null;
+    if (user && lastAssistant && lastAssistant.userType && lastAssistant.situation) {
+      try {
+        const raw = await env.CHAT_KV.get(`profile:${user.username}`);
+        if (raw) {
+          const prof = JSON.parse(raw);
+          const tag = `${lastAssistant.userType}|${lastAssistant.situation}`;
+          const schemes = (prof.schemeLib && prof.schemeLib[tag]) || [];
+          const hints = schemes
+            .filter((s) => s.score >= 4)
+            .slice(0, 2)
+            .map((s) => s.content.slice(0, 200));
+          if (hints.length > 0) {
+            schemeRef = {
+              role: "system",
+              content:
+                `该用户在上次同类场景（${lastAssistant.userType}×${lastAssistant.situation}）认为以下回复风格有效，可参考其语气和思路：\n` +
+                hints.map((h, i) => `${i + 1}. ${h}`).join("\n"),
+            };
+          }
+        }
+      } catch {}
+    }
+
+    const fullMessages = [
+      { role: "system", content: SYSTEM_PROMPT },
+      ...(reinforce ? [reinforce] : []),
+      ...(schemeRef ? [schemeRef] : []),
+      ...cleanHistory,
+      { role: "user", content: input },
+    ];
 
     const upstream = await fetch(`${BASE_URL}/chat/completions`, {
       method: "POST",

@@ -898,6 +898,153 @@
     opacity: 0.85;
   }
 
+  .useful-btn {
+    display: inline-block;
+    margin-top: 8px;
+    margin-left: 8px;
+    padding: 3px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.5;
+  }
+  .useful-btn:hover {
+    background: #639922;
+    color: #fff;
+    border-color: #639922;
+  }
+  .useful-btn:disabled {
+    background: #eaf3de;
+    color: #3b6d11;
+    border-color: #c0dd97;
+    cursor: default;
+  }
+
+  .archive-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .archive-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .archive-panel {
+    background: var(--panel);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  .archive-panel h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .archive-panel .arch-sub {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .archive-section {
+    margin-bottom: 18px;
+  }
+  .archive-section .sec-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+  }
+  .archive-section .sec-body {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .archive-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .archive-bar .label {
+    width: 150px;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .archive-bar .track {
+    flex: 1;
+    height: 10px;
+    background: var(--bg);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .archive-bar .fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 5px;
+  }
+  .archive-bar .num {
+    width: 36px;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .archive-scheme {
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .archive-scheme .tag {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .archive-empty {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-style: italic;
+  }
+  .archive-close {
+    margin-top: 8px;
+    width: 100%;
+    padding: 10px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .archive-close:hover {
+    background: #c14a22;
+  }
+
   .anger-bar-wrap {
     width: 280px;
     margin-top: -2px;
@@ -997,6 +1144,7 @@
           <div class="subtitle">登录用户 · 对话自动保存</div>
         </div>
       </div>
+      <button class="punch-btn" id="archiveBtn" title="我的档案">📊</button>
       <button class="punch-btn" id="punchBtn" title="打一顿发泄">👊</button>
     </header>
 
@@ -1043,6 +1191,15 @@
   <div class="punch-actions">
     <button class="punch-cancel" id="punchCancel">取消</button>
     <button class="punch-finish" id="punchFinish">发泄完了</button>
+  </div>
+</div>
+
+<div id="archiveOverlay" class="archive-overlay">
+  <div class="archive-panel">
+    <h3>我的情绪档案</h3>
+    <div class="arch-sub" id="archSub">加载中…</div>
+    <div id="archContent"></div>
+    <button class="archive-close" id="archiveClose">关闭</button>
   </div>
 </div>
 
@@ -1343,6 +1500,7 @@
           const qp = b.querySelector(".quick-punch");
           if (qp) qp.classList.add("urgent");
         }
+        addUsefulBtn(b, m.content, m.userType || "", m.situation || "");
       }
     });
     messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -1443,6 +1601,9 @@
       const qp = pendingAI.querySelector(".quick-punch");
       if (qp) qp.classList.add("urgent");
     }
+    if (pendingAIContent) {
+      addUsefulBtn(pendingAI, pendingAIContent, currentUserType, currentSituation);
+    }
     pendingAI = null;
     pendingAIContent = "";
   }
@@ -1455,6 +1616,32 @@
     btn.addEventListener("click", openPunch);
     bubble.appendChild(btn);
     return btn;
+  }
+
+  function addUsefulBtn(bubble, content, userType, situation) {
+    if (!content) return;
+    const btn = document.createElement("button");
+    btn.className = "useful-btn";
+    btn.textContent = "有用";
+    btn.title = "标记这条回复对你有用，存入个人方案库";
+    btn.addEventListener("click", () => {
+      btn.disabled = true;
+      btn.textContent = "存入中…";
+      fetch("/api/scheme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ content, userType, situation, score: 5 }),
+      })
+        .then((r) => r.json())
+        .then(() => {
+          btn.textContent = "已存入方案库";
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = "有用";
+        });
+    });
+    bubble.appendChild(btn);
   }
 
   function setSending(v) {
@@ -1862,6 +2049,119 @@
     if (e.key === "Escape" && punchOverlay.classList.contains("show")) {
       closePunch(false);
     }
+  });
+
+  const archiveBtn = document.getElementById("archiveBtn");
+  const archiveOverlay = document.getElementById("archiveOverlay");
+  const archiveClose = document.getElementById("archiveClose");
+  const archSub = document.getElementById("archSub");
+  const archContent = document.getElementById("archContent");
+
+  function archBar(label, val, max) {
+    const pct = max > 0 ? Math.round((val / max) * 100) : 0;
+    return (
+      '<div class="archive-bar">' +
+      '<span class="label">' + escapeHtml(label) + "</span>" +
+      '<span class="track"><span class="fill" style="width:' + pct + '%"></span></span>' +
+      '<span class="num">' + val + "</span>" +
+      "</div>"
+    );
+  }
+
+  async function openArchive() {
+    archiveOverlay.classList.add("show");
+    archSub.textContent = "加载中…";
+    archContent.innerHTML = "";
+    try {
+      const resp = await fetch("/api/profile", { headers: authHeaders() });
+      if (!resp.ok) {
+        archSub.textContent = "加载失败：" + resp.status;
+        return;
+      }
+      const data = await resp.json();
+      const p = data.profile || {};
+      const events = data.events || [];
+      const utDist = p.userTypeDist || {};
+      const sitDist = p.situationDist || {};
+      const schemeLib = p.schemeLib || {};
+      const trend = p.intensityTrend || [];
+
+      archSub.textContent =
+        "共 " + (p.eventCount || 0) + " 次情绪记录" +
+        (p.avgIntensity ? " · 平均情绪强度 " + p.avgIntensity : "") +
+        (p.updatedAt ? " · 更新于 " + new Date(p.updatedAt * 1000).toLocaleString() : "");
+
+      const utMax = Math.max(1, ...Object.values(utDist));
+      const sitMax = Math.max(1, ...Object.values(sitDist));
+      const dominantType = Object.entries(utDist).sort((a, b) => b[1] - a[1])[0];
+
+      let html = "";
+
+      html += '<div class="archive-section"><div class="sec-title">用户类型判定</div><div class="sec-body">';
+      if (Object.keys(utDist).length === 0) {
+        html += '<div class="archive-empty">还没有足够数据，聊几轮就会生成</div>';
+      } else {
+        if (dominantType) {
+          html += '<p>主导类型：<b>' + escapeHtml(dominantType[0]) + "</b>（" + dominantType[1] + " 次）</p>";
+        }
+        html += Object.entries(utDist)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => archBar(k, v, utMax))
+          .join("");
+      }
+      html += "</div></div>";
+
+      html += '<div class="archive-section"><div class="sec-title">高频情境</div><div class="sec-body">';
+      if (Object.keys(sitDist).length === 0) {
+        html += '<div class="archive-empty">暂无情境记录</div>';
+      } else {
+        html += Object.entries(sitDist)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => archBar(k, v, sitMax))
+          .join("");
+      }
+      html += "</div></div>";
+
+      html += '<div class="archive-section"><div class="sec-title">个人有效方案库</div><div class="sec-body">';
+      const schemeEntries = Object.entries(schemeLib).filter(([k, v]) => v && v.length > 0);
+      if (schemeEntries.length === 0) {
+        html += '<div class="archive-empty">点击 AI 回复下方的「有用」按钮，把对你有帮助的回复存进方案库</div>';
+      } else {
+        schemeEntries.forEach(([tag, list]) => {
+          list.forEach((s) => {
+            html +=
+              '<div class="archive-scheme">' +
+              '<div class="tag">' + escapeHtml(tag.replace("|", " × ")) +
+              " · 评分 " + s.score + " · 用过 " + (s.uses || 1) + " 次</div>" +
+              escapeHtml(s.content.slice(0, 120)) + (s.content.length > 120 ? "…" : "") +
+              "</div>";
+          });
+        });
+      }
+      html += "</div></div>";
+
+      html += '<div class="archive-section"><div class="sec-title">偏好与宣泄</div><div class="sec-body">';
+      html += "<p>平均情绪强度：<b>" + (p.avgIntensity || "—") + "</b></p>";
+      if (trend.length > 0) {
+        html += "<p>近期情绪曲线：" + trend.map((n) => {
+          if (n >= 7) return '<span style="color:#c0211d;font-weight:600">' + n + "</span>";
+          if (n >= 4) return '<span style="color:#ba7517">' + n + "</span>";
+          return '<span style="color:#3b6d11">' + n + "</span>";
+        }).join(" → ") + "</p>";
+      }
+      html += "<p>累计脏话密度：" + (p.totalSwearDensity || 0).toFixed(4) + " · 累计情绪词：" + (p.totalEmotionWords || 0) + "</p>";
+      html += "</div></div>";
+
+      archContent.innerHTML = html;
+    } catch (e) {
+      archSub.textContent = "加载失败：" + e.message;
+    }
+  }
+
+  archiveBtn.addEventListener("click", openArchive);
+  archiveClose.addEventListener("click", () => archiveOverlay.classList.remove("show"));
+  archiveOverlay.addEventListener("click", (e) => {
+    if (e.target === archiveOverlay) archiveOverlay.classList.remove("show");
   });
 
   (async () => {
