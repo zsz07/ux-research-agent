@@ -1406,9 +1406,10 @@
       finalizeAIBubble();
       addSystemCard("error", "错误:", "连接失败: " + e.message);
     } finally {
+      const aiContent = pendingAIContent;
       finalizeAIBubble();
-      if (pendingAIContent) {
-        history.push({ role: "assistant", content: pendingAIContent, ts: Math.floor(Date.now() / 1000) });
+      if (aiContent) {
+        history.push({ role: "assistant", content: aiContent, ts: Math.floor(Date.now() / 1000) });
       }
       setSending(false);
       scheduleSave();
