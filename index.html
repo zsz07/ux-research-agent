@@ -740,21 +740,35 @@
     -webkit-user-select: none;
   }
 
-  .punch-target {
+  .punch-layers {
+    position: relative;
     width: 220px;
     height: 220px;
-    object-fit: contain;
     cursor: pointer;
-    transition: transform 0.08s ease-out, filter 0.15s;
+    transition: transform 0.08s ease-out;
+  }
+  .punch-layers.hit {
+    animation: punchShake 0.18s ease-out;
+  }
+  .punch-layers.angry .punch-layer.active {
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5)) hue-rotate(-15deg) saturate(1.8) brightness(1.1);
+  }
+
+  .punch-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.18s ease;
     filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));
     -webkit-user-drag: none;
     user-drag: none;
+    pointer-events: none;
   }
-  .punch-target.hit {
-    animation: punchShake 0.18s ease-out;
-  }
-  .punch-target.angry {
-    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5)) hue-rotate(-15deg) saturate(1.8) brightness(1.1);
+  .punch-layer.active {
+    opacity: 1;
   }
 
   @keyframes punchShake {
@@ -923,7 +937,11 @@
   </div>
 
   <div class="punch-stage" id="punchStage">
-    <img class="punch-target" id="punchTarget" src="/assets/punch-target.png" alt="发泄对象" draggable="false" />
+    <div class="punch-layers" id="punchLayers">
+      <img class="punch-layer" data-state="happy" src="/assets/punch-target.png" alt="开心" draggable="false" />
+      <img class="punch-layer" data-state="scream" src="/assets/punch-scream.png" alt="震惊尖叫" draggable="false" />
+      <img class="punch-layer" data-state="cry" src="/assets/punch-cry.png" alt="委屈哭泣" draggable="false" />
+    </div>
   </div>
 
   <div class="punch-hint" id="punchHint">打得越快连击越高 · 关闭后会自动接回聊天</div>
@@ -1424,7 +1442,7 @@
   // ===== 打一顿发泄 =====
   const punchBtn = document.getElementById("punchBtn");
   const punchOverlay = document.getElementById("punchOverlay");
-  const punchTarget = document.getElementById("punchTarget");
+  const punchLayers = document.getElementById("punchLayers");
   const punchStage = document.getElementById("punchStage");
   const punchHitsEl = document.getElementById("punchHits");
   const punchComboEl = document.getElementById("punchCombo");
@@ -1432,11 +1450,25 @@
   const punchFinish = document.getElementById("punchFinish");
   const punchHint = document.getElementById("punchHint");
 
+  const punchLayerEls = {
+    happy: punchLayers.querySelector('[data-state="happy"]'),
+    scream: punchLayers.querySelector('[data-state="scream"]'),
+    cry: punchLayers.querySelector('[data-state="cry"]'),
+  };
+
   let punchHits = 0;
   let punchCombo = 0;
   let punchMaxCombo = 0;
   let comboTimer = null;
   let punchAudioCtx = null;
+  let screamTimer = null;
+  let recoverTimer = null;
+
+  function setPunchState(state) {
+    Object.values(punchLayerEls).forEach((el) => el.classList.remove("active"));
+    if (punchLayerEls[state]) punchLayerEls[state].classList.add("active");
+  }
+  setPunchState("happy");
 
   const PUNCH_TAUNTS = [
     "哎哟！轻点！",
@@ -1512,10 +1544,16 @@
     bumpStat(punchHitsEl);
     if (punchCombo > 1) bumpStat(punchComboEl);
 
-    punchTarget.classList.remove("hit");
-    void punchTarget.offsetWidth;
-    punchTarget.classList.add("hit");
-    if (punchHits > 5) punchTarget.classList.add("angry");
+    punchLayers.classList.remove("hit");
+    void punchLayers.offsetWidth;
+    punchLayers.classList.add("hit");
+    if (punchHits > 5) punchLayers.classList.add("angry");
+
+    setPunchState("scream");
+    if (screamTimer) clearTimeout(screamTimer);
+    if (recoverTimer) clearTimeout(recoverTimer);
+    screamTimer = setTimeout(() => setPunchState("cry"), 220);
+    recoverTimer = setTimeout(() => setPunchState("happy"), 1500);
 
     const rect = punchStage.getBoundingClientRect();
     let cx, cy;
@@ -1547,7 +1585,10 @@
     punchMaxCombo = 0;
     punchHitsEl.textContent = "0";
     punchComboEl.textContent = "0";
-    punchTarget.classList.remove("angry", "hit");
+    punchLayers.classList.remove("angry", "hit");
+    if (screamTimer) { clearTimeout(screamTimer); screamTimer = null; }
+    if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
+    setPunchState("happy");
     punchHint.textContent = "打得越快连击越高 · 关闭后会自动接回聊天";
     punchOverlay.classList.add("show");
   }
@@ -1575,8 +1616,8 @@
     }
   }
 
-  punchTarget.addEventListener("mousedown", onPunch);
-  punchTarget.addEventListener("touchstart", onPunch, { passive: false });
+  punchLayers.addEventListener("mousedown", onPunch);
+  punchLayers.addEventListener("touchstart", onPunch, { passive: false });
   punchBtn.addEventListener("click", openPunch);
   punchCancel.addEventListener("click", () => closePunch(false));
   punchFinish.addEventListener("click", () => closePunch(true));
